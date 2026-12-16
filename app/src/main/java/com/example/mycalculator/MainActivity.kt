@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable fun MyCalculatorApp() {
  var dark by remember { mutableStateOf(true) }; var accent by remember { mutableStateOf(Blue) }
- val colors = if (dark) darkColorScheme(primary=accent, background=DarkBg, surface=DarkPanel, surfaceVariant=DarkKey, outlineVariant=DarkLine, onSurface=Color(0xffe4e7ec), onSurfaceVariant=Color(0xff9aa0a8), primaryContainer=Op, onPrimaryContainer=Color(0xffd7e4fa), errorContainer=Ac, onErrorContainer=Color(0xffffdfe2)) else lightColorScheme(primary=accent, background=Color(0xfff6f6f6), surface=Color.White, surfaceVariant=Color.White, outlineVariant=Color(0xffdcdcdc))
+ val colors = if (dark) darkColorScheme(primary=accent, onPrimary=Color.White, background=DarkBg, onBackground=Color(0xffe4e7ec), surface=DarkPanel, onSurface=Color(0xffe4e7ec), surfaceVariant=DarkKey, onSurfaceVariant=Color(0xff9aa0a8), outlineVariant=DarkLine, primaryContainer=Op, onPrimaryContainer=Color(0xffd7e4fa), errorContainer=Ac, onErrorContainer=Color(0xffffdfe2)) else lightColorScheme(primary=accent, onPrimary=Color.White, background=Color(0xfff6f6f6), onBackground=Color(0xff1b1b1b), surface=Color.White, onSurface=Color(0xff1b1b1b), surfaceVariant=Color.White, onSurfaceVariant=Color(0xff6b6b6b), outlineVariant=Color(0xffdcdcdc))
  MaterialTheme(colorScheme=colors) { CalculatorShell(onTheme={accent=it}, onDark={dark=!dark}) }
 }
 
@@ -61,7 +61,7 @@ class MainActivity : ComponentActivity() {
  }
 }
 
-@Composable fun Header(screen:String,onMenu:()->Unit,onReset:()->Unit){ Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically){ IconButton(onClick=onMenu){Icon(Icons.Default.Menu,"Menu")}; Text(if(screen=="calc")"" else screen.replaceFirstChar{it.uppercase()},Modifier.weight(1f).padding(start=14.dp),fontSize=20.sp,fontWeight=FontWeight.Medium); if(screen=="calc"){IconButton(onClick={}){Icon(Icons.Default.History,"History")};IconButton(onClick={}){Icon(Icons.Default.Delete,"Clear history")}} else if(screen=="vat") IconButton(onClick=onReset){Icon(Icons.Default.Refresh,"Reset")} else if(screen=="currency") IconButton(onClick={}){Icon(Icons.Default.Edit,"Edit list")} } }
+@Composable fun Header(screen:String,onMenu:()->Unit,onReset:()->Unit){ Row(Modifier.fillMaxWidth().height(64.dp).padding(horizontal=20.dp),verticalAlignment=Alignment.CenterVertically){ IconButton(onClick=onMenu){Icon(Icons.Default.Menu,"Menu",tint=MaterialTheme.colorScheme.onSurface)}; Text(if(screen=="calc")"" else screen.replaceFirstChar{it.uppercase()},Modifier.weight(1f).padding(start=14.dp),fontSize=20.sp,fontWeight=FontWeight.Medium,color=MaterialTheme.colorScheme.onSurface); if(screen=="calc"){IconButton(onClick={}){Icon(Icons.Default.History,"History",tint=MaterialTheme.colorScheme.onSurface)};IconButton(onClick={}){Icon(Icons.Default.Delete,"Clear history",tint=MaterialTheme.colorScheme.onSurface)}} else if(screen=="vat") IconButton(onClick=onReset){Icon(Icons.Default.Refresh,"Reset",tint=MaterialTheme.colorScheme.onSurface)} else if(screen=="currency") IconButton(onClick={}){Icon(Icons.Default.Edit,"Edit list",tint=MaterialTheme.colorScheme.onSurface)} } }
 
 @Composable
 fun Drawer(screen:String, select:(String)->Unit, close:()->Unit, onTheme:(Color)->Unit, onDark:()->Unit) {
@@ -96,14 +96,69 @@ fun Drawer(screen:String, select:(String)->Unit, close:()->Unit, onTheme:(Color)
  }
 }
 
-@Composable fun Key(label:String,modifier:Modifier=Modifier,kind:String="normal",onClick:()->Unit){ val bg=when(kind){"op"->MaterialTheme.colorScheme.primaryContainer;"ac"->MaterialTheme.colorScheme.errorContainer;"eq"->MaterialTheme.colorScheme.primary;else->MaterialTheme.colorScheme.surfaceVariant}; val fg=when(kind){"op"->MaterialTheme.colorScheme.onPrimaryContainer;"ac"->MaterialTheme.colorScheme.onErrorContainer;"eq"->MaterialTheme.colorScheme.onPrimary;else->MaterialTheme.colorScheme.onSurface}; Button(onClick=onClick,modifier=modifier.height(74.dp),shape=if(kind=="normal")CircleShape else RoundedCornerShape(50),colors=ButtonDefaults.buttonColors(containerColor=bg,contentColor=fg),contentPadding=PaddingValues(0.dp)){Text(label,fontSize=30.sp)} }
+@Composable fun Key(label:String,modifier:Modifier=Modifier,kind:String="normal",onClick:()->Unit){ val bg=when(kind){"op"->MaterialTheme.colorScheme.primaryContainer;"ac"->MaterialTheme.colorScheme.errorContainer;"eq"->MaterialTheme.colorScheme.primary;else->MaterialTheme.colorScheme.surfaceVariant}; val fg=when(kind){"op"->MaterialTheme.colorScheme.onPrimaryContainer;"ac"->MaterialTheme.colorScheme.onErrorContainer;"eq"->Color.White;else->MaterialTheme.colorScheme.onSurface}; Button(onClick=onClick,modifier=modifier.height(74.dp),shape=if(kind=="normal")CircleShape else RoundedCornerShape(50),colors=ButtonDefaults.buttonColors(containerColor=bg,contentColor=fg),contentPadding=PaddingValues(0.dp)){Text(label,fontSize=if(label.length>2)20.sp else 30.sp,color=fg,maxLines=1)} }
 
-@Composable fun CalcScreen(){ var expr by remember{mutableStateOf("")};var result by remember{mutableStateOf("")};var sci by remember{mutableStateOf(false)};var history by remember{mutableStateOf(listOf<Pair<String,String>>())}; fun press(k:String){when(k){"AC"->{expr="";result=""};"⌫"->expr=expr.dropLast(1);"="->{runCatching{val r=eval(expr);result=fmt(r);history=history+ (expr to result);expr=r.toString()}.onFailure{result="Invalid expression"}};"( )"->expr+=if(expr.count{it=='('}>expr.count{it==')'})")" else "(";else->{expr+=k;runCatching{result=fmt(eval(expr))}.onFailure{}}}}; Column(Modifier.fillMaxSize().padding(start=0.dp, top=0.dp, end=0.dp, bottom=10.dp)){Column(Modifier.weight(1f).fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.Bottom){Text(expr.replace("-","−"),fontSize=44.sp,color=MaterialTheme.colorScheme.onSurface,maxLines=1);Text(result,fontSize=28.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.height(36.dp))};Row(Modifier.fillMaxWidth().padding(horizontal=6.dp),horizontalArrangement=Arrangement.Start){IconButton(onClick={sci=!sci}){Icon(if(sci)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,"Scientific functions",tint=MaterialTheme.colorScheme.onSurfaceVariant)}};if(sci){val sk=listOf("√(" to "op","π" to "op","^" to "op","!" to "op","Rad" to "op","sin(" to "op","cos(" to "op","tan(" to "op","Inv" to "op","e" to "op","ln(" to "op","log(" to "op");LazyVerticalGridCompat(sk){Key(it.first,kind=it.second){press(it.first)}}};val keys=listOf("AC" to "ac","( )" to "op","%" to "op","÷" to "op","7" to "normal","8" to "normal","9" to "normal","×" to "op","4" to "normal","5" to "normal","6" to "normal","−" to "op","1" to "normal","2" to "normal","3" to "normal","+" to "op","0" to "normal","." to "normal","⌫" to "normal","=" to "eq");LazyVerticalGridCompat(keys){Key(it.first,kind=it.second){press(it.first)}}} }
+@Composable fun CalcScreen(){ var expr by remember{mutableStateOf("")};var result by remember{mutableStateOf("")};var sci by remember{mutableStateOf(false)};var history by remember{mutableStateOf(listOf<Pair<String,String>>())}; var degrees by remember{mutableStateOf(true)};var inverse by remember{mutableStateOf(false)}
+ fun preview(){ result = runCatching{fmt(eval(expr,degrees))}.getOrDefault("") }
+ fun press(k:String){when(k){
+  "AC"->{expr="";result=""}
+  "⌫"->{val f=listOf("sin⁻¹(","cos⁻¹(","tan⁻¹(","sin(","cos(","tan(","log(","ln(","√(").firstOrNull{expr.endsWith(it)};expr=expr.dropLast(f?.length?:1);preview()}
+  "="->if(expr.isNotEmpty()){runCatching{eval(expr,degrees)}.onSuccess{r->result=fmt(r);history=history+(expr to result);expr=java.math.BigDecimal.valueOf(r).stripTrailingZeros().toPlainString()}.onFailure{result="Invalid expression"}}
+  "Deg","Rad"->{degrees=!degrees;preview()}
+  "Inv"->inverse=!inverse
+  "( )"->{expr+=if(expr.count{it=='('}>expr.count{it==')'}&&!expr.endsWith("("))")" else "(";preview()}
+  else->{expr+=k;preview()}
+ }}; Column(Modifier.fillMaxSize().padding(start=0.dp, top=0.dp, end=0.dp, bottom=10.dp)){Column(Modifier.weight(1f).fillMaxWidth().padding(18.dp),horizontalAlignment=Alignment.End,verticalArrangement=Arrangement.Bottom){Text(expr.replace("-","−"),fontSize=44.sp,color=MaterialTheme.colorScheme.onSurface,maxLines=1);Text(result,fontSize=28.sp,color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.height(36.dp))};Row(Modifier.fillMaxWidth().padding(horizontal=6.dp),horizontalArrangement=Arrangement.Start){IconButton(onClick={sci=!sci}){Icon(if(sci)Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,"Scientific functions",tint=MaterialTheme.colorScheme.onSurfaceVariant)}};if(sci){val sk=listOf("√(" to "op","π" to "op","^" to "op","!" to "op",(if(degrees)"Deg" else "Rad") to "op",(if(inverse)"sin⁻¹(" else "sin(") to "op",(if(inverse)"cos⁻¹(" else "cos(") to "op",(if(inverse)"tan⁻¹(" else "tan(") to "op","Inv" to "op","e" to "op","ln(" to "op","log(" to "op");LazyVerticalGridCompat(sk){Key(it.first,modifier=Modifier.height(48.dp),kind=it.second){press(it.first)}}};val keys=listOf("AC" to "ac","( )" to "op","%" to "op","÷" to "op","7" to "normal","8" to "normal","9" to "normal","×" to "op","4" to "normal","5" to "normal","6" to "normal","−" to "op","1" to "normal","2" to "normal","3" to "normal","+" to "op","0" to "normal","." to "normal","⌫" to "normal","=" to "eq");LazyVerticalGridCompat(keys){Key(it.first,kind=it.second){press(it.first)}}} }
 
-@Composable fun LazyVerticalGridCompat(items:List<Pair<String,String>>,content:@Composable (Pair<String,String>)->Unit){Column{items.chunked(4).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){for (item in row) { content(item) }; repeat(4-row.size) { Text("",Modifier.weight(1f)) }}}}}
+@Composable fun LazyVerticalGridCompat(items:List<Pair<String,String>>,content:@Composable (Pair<String,String>)->Unit){Column{items.chunked(4).forEach{row->Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){for (item in row) { Box(Modifier.weight(1f), propagateMinConstraints=true) { content(item) } }; repeat(4-row.size) { Text("",Modifier.weight(1f)) }}}}}
 
 fun fmt(x:Double)=if(abs(x)>=1e15||abs(x)<1e-9&&x!=0.0)"%.8e".format(Locale.US,x).replace("0+e".toRegex(),"e") else DecimalFormat("#,##0.##########").format(x)
-fun eval(s:String):Double{val clean=s.replace('×','*').replace('÷','/').replace('−','-').replace("%","/100");return object{var i=0;fun parse():Double{val v=term();if(i<clean.length)throw Exception();return v};fun term():Double{var v=primary();while(i<clean.length&&clean[i] in "*/"){val o=clean[i++];v=if(o=='*')v*primary() else v/primary()};return v};fun primary():Double{while(i<clean.length&&clean[i]==' ')i++;if(i<clean.length&&clean[i]=='-'){i++;return -primary()};if(i<clean.length&&clean[i]=='('){i++;val v=term();if(clean.getOrNull(i++)!=')')throw Exception();return v};val st=i;while(i<clean.length&&(clean[i].isDigit()||clean[i]=='.'))i++;if(st==i)throw Exception();return clean.substring(st,i).toDouble()}}.parse()}
+fun eval(s: String, degrees: Boolean = true): Double {
+ val c = s.replace('×','*').replace('÷','/').replace('−','-').replace(" ","")
+ var i = 0
+ fun eat(x: String): Boolean = c.startsWith(x, i).also { if (it) i += x.length }
+ fun rad(v: Double) = if (degrees) Math.toRadians(v) else v
+ fun ang(v: Double) = if (degrees) Math.toDegrees(v) else v
+ fun fact(v: Double): Double { require(v >= 0 && v <= 170 && v == floor(v)); var r = 1.0; for (n in 2..v.toInt()) r *= n; return r }
+ fun expr(): Double {
+  fun unary(): Double {
+   if (eat("-")) return -unary()
+   fun group(): Double { val v = expr(); if (!eat(")") && i < c.length) throw IllegalArgumentException(); return v }
+   var v = when {
+    eat("(") -> group()
+    eat("sin⁻¹(") -> ang(asin(group()))
+    eat("cos⁻¹(") -> ang(acos(group()))
+    eat("tan⁻¹(") -> ang(atan(group()))
+    eat("sin(") -> sin(rad(group()))
+    eat("cos(") -> cos(rad(group()))
+    eat("tan(") -> tan(rad(group()))
+    eat("ln(") -> ln(group())
+    eat("log(") -> log10(group())
+    eat("√(") -> sqrt(group())
+    eat("π") -> PI
+    eat("e") -> E
+    else -> { val st = i; while (i < c.length && (c[i].isDigit() || c[i] == '.')) i++; c.substring(st, i).toDouble() }
+   }
+   while (true) { if (eat("!")) v = fact(v) else if (eat("%")) v /= 100 else break }
+   if (eat("^")) v = v.pow(unary())
+   return v
+  }
+  fun term(): Double {
+   var v = unary()
+   while (i < c.length) {
+    if (eat("*")) v *= unary() else if (eat("/")) v /= unary()
+    else if (c[i] !in "+-)") v *= unary() else break
+   }
+   return v
+  }
+  var v = term()
+  while (true) { if (eat("+")) v += term() else if (eat("-")) v -= term() else break }
+  return v
+ }
+ val v = expr()
+ require(i == c.length && v.isFinite())
+ return if (abs(v) < 1e-12) 0.0 else v
+}
 
 @Composable fun AgeScreen(){var dob by remember{mutableStateOf("")};Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(16.dp)){OutlinedButton(onClick={dob="Thu, Nov 26, 1992"},modifier=Modifier.fillMaxWidth()){Text("Date of Birth     ${if(dob.isEmpty())"Select date" else dob}")};OutlinedButton(onClick={},modifier=Modifier.fillMaxWidth().padding(top=0.dp)){Text("Base date          ${SimpleDateFormat("EEE, MMM d, yyyy",Locale.US).format(Date())}")};Card(Modifier.padding(top=11.dp),shape=RoundedCornerShape(26.dp)){Column(Modifier.padding(26.dp)){if(dob.isEmpty())Text("Select a date of birth to see the age.",color=MaterialTheme.colorScheme.onSurfaceVariant) else listOf("Age" to "33 years\n(33 years 0 months 20 days)","Days" to "12,063 days","Months" to "396 months","Birthday" to "Thu, Nov 26, 2026 (D-345)").forEach{Row(Modifier.padding(vertical=5.dp)){Text(it.first,Modifier.width(90.dp),color=MaterialTheme.colorScheme.primary);Text(it.second,color=MaterialTheme.colorScheme.onSurfaceVariant)}}}};Button(onClick={},modifier=Modifier.align(Alignment.CenterHorizontally).padding(top=22.dp),shape=RoundedCornerShape(50)){Text("Save")}}}
 
